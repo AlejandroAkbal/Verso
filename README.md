@@ -33,7 +33,7 @@
 
 ## Offline-first OPDS reading
 
-Verso treats your self-hosted library as primary storage on your device. Every OPDS catalog snapshot is written to local SQLite (`expo-sqlite`), downloads run through `expo-background-task` so transfers survive backgrounding, and network drops fall back to the cached catalog instead of an empty screen.
+Verso treats your self-hosted library as primary storage on your device. Every OPDS catalog snapshot is written to local SQLite (`expo-sqlite`), downloads run in background URL sessions (`expo-file-system`) with periodic queue retries (`expo-background-task`), and network drops fall back to the cached catalog instead of an empty screen.
 
 - **OPDS Atom/XML client:** Parses OPDS feeds with `fast-xml-parser` (30 s feed timeout, 120 s paginated fetch timeout), normalizes server URLs (auto-appending `/opds` when omitted), prefers standard EPUB acquisition links over KEPUB, and stores HTTP Basic Auth passwords in `expo-secure-store`.
 - **Readium EPUB reader:** Powered by `react-native-readium` (`5.0.0-rc.17`) with native Table of Contents, persisted Readium locators, ambient cover tinting, 3 reader themes (`dark`, `sepia`, `light`), 3 font families (`serif`, `sans-serif`, `monospace`), font size (`1.0` to `3.0`), line height (`1.0` to `2.0`), page margins (`0.5` to `4.0`), text alignment (`justify`, `start`), and a publisher-styles toggle.
@@ -119,7 +119,7 @@ flowchart LR
 
 - `src/app/`: Expo Router screens (`(onboarding)`, `(tabs)` library, `book/[id]`, `reader/[id]`, `reader/toc`, `reader/settings`, `settings/*`)
 - `src/services/opds/`: OPDS XML parser, URL normalization, connection tester, credential lookup
-- `src/services/downloads/`: Resumable download queue and background task manager
+- `src/services/downloads/`: Background download queue and periodic retry worker
 - `src/services/koreader/`: KOSync HTTP client, CWA `/kosync` range partial-MD5 progress restore, document ID calculators, conflict orchestration
 - `src/services/reader/`: Persisted Readium reader preferences
 - `src/db/`: SQLite schema, versioned migrations, typed queries, and hooks
@@ -129,7 +129,7 @@ flowchart LR
 
 | Command | Purpose |
 | :--- | :--- |
-| `pnpm test` | Run Vitest unit tests (OPDS parser/URLs, KOReader sync profiles/document IDs, data layer) |
+| `pnpm test` | Run Vitest unit tests (8 suites covering OPDS parser/URLs and KOReader sync) |
 | `pnpm typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
 | `pnpm lint` | Run Expo ESLint checks |
 | `pnpm verify:preflight` | Run `pnpm typecheck && pnpm lint` |
