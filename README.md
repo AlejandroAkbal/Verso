@@ -1,238 +1,148 @@
 <p align="center">
-  <img src="./assets/images/icon.png" alt="Verso" width="96" height="96" />
+  <img src=".github/art/icon.png" width="96" height="96" alt="Verso icon" />
 </p>
 
 <h1 align="center">Verso</h1>
 
 <p align="center">
-  <strong>A premium, local-first, OPDS-first e-book reader for iOS & Android.</strong><br />
-  Built with Expo SDK 57 · React Native · TypeScript · SQLite
+  Local-first OPDS e-book reader for iOS and Android.<br />
+  Connect Calibre-Web, Kavita, or Komga, cache your catalog in SQLite, sync reading position with KOReader, and read EPUBs offline.
 </p>
 
 <p align="center">
   <a href="https://github.com/AlejandroAkbal/Verso/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/license-AGPL--3.0-000000?style=for-the-badge" alt="License: AGPL-3.0" />
+    <img src="https://img.shields.io/badge/License-AGPL--3.0-111827?style=flat-square" alt="License: AGPL-3.0-or-later" />
   </a>
   <a href="https://docs.expo.dev/versions/v57.0.0/">
-    <img src="https://img.shields.io/badge/Expo-SDK%2057-4630EB?style=for-the-badge&logo=expo&logoColor=white" alt="Expo SDK 57" />
+    <img src="https://img.shields.io/badge/Expo-SDK%2057-4630EB?style=flat-square" alt="Expo SDK 57" />
   </a>
   <a href="https://reactnative.dev/">
-    <img src="https://img.shields.io/badge/React%20Native-0.86-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React Native 0.86" />
+    <img src="https://img.shields.io/badge/React%20Native-0.86-0EA5E9?style=flat-square" alt="React Native 0.86" />
   </a>
   <a href="https://www.typescriptlang.org/">
-    <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript strict" />
+    <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square" alt="TypeScript Strict" />
   </a>
-  <a href="https://pnpm.io/">
-    <img src="https://img.shields.io/badge/pnpm-workspace-F69220?style=for-the-badge&logo=pnpm&logoColor=white" alt="pnpm" />
+  <a href="https://github.com/readium/mobile">
+    <img src="https://img.shields.io/badge/Reader-Readium%20EPUB-C2410C?style=flat-square" alt="Readium EPUB Engine" />
   </a>
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> ·
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#getting-started">Getting Started</a> ·
-  <a href="#project-structure">Structure</a> ·
-  <a href="#contributing">Contributing</a>
+  <img src=".github/art/preview.png" width="800" alt="Verso iOS and Android screens showing pitch-black OLED OPDS catalog grid, dark Readium EPUB reader with KOReader Sync, and light/sepia reader themes" />
 </p>
 
----
+## Offline-first OPDS reading
 
-## Overview
+Verso treats your self-hosted library as primary storage on your device. Every OPDS catalog snapshot is written to local SQLite (`expo-sqlite`), downloads run through `expo-background-task` so transfers survive backgrounding, and network drops fall back to the cached catalog instead of an empty screen.
 
-**OPDS Reader** is an open-source mobile e-book reader that treats your library as yours: catalogs are cached locally, downloads survive backgrounding, and network failures degrade gracefully instead of leaving you with an empty screen.
+- **OPDS Atom/XML client:** Parses OPDS feeds with `fast-xml-parser` (30 s feed timeout, 120 s paginated fetch timeout), normalizes server URLs (auto-appending `/opds` when omitted), prefers standard EPUB acquisition links over KEPUB, and stores HTTP Basic Auth passwords in `expo-secure-store`.
+- **Readium EPUB reader:** Powered by `react-native-readium` (`5.0.0-rc.17`) with native Table of Contents, persisted Readium locators, ambient cover tinting, 3 reader themes (`dark`, `sepia`, `light`), 3 font families (`serif`, `sans-serif`, `monospace`), font size (`1.0` to `3.0`), line height (`1.0` to `2.0`), page margins (`0.5` to `4.0`), text alignment (`justify`, `start`), and a publisher-styles toggle.
+- **KOReader Sync (KOSync):** Bidirectional reading-progress sync via `partial_md5` (default) or `filename` document IDs, supporting both legacy KOReader sync servers (`https://sync.koreader.rocks` via `X-Auth-User`/`X-Auth-Key`) and Calibre-Web Automated (`/kosync` via HTTP Basic Auth), plus conflict prompts so an open reading session never jumps unexpectedly.
+- **Pitch-black OLED chrome:** App UI uses a `#000000` design system (`@shopify/restyle`), 3-column square-jacket cover grid (`@shopify/flash-list`), inline progress footer bands, and dominant-color detail views (`react-native-image-colors` + `expo-blur`).
+- **Five UI languages:** Ships with English (`en`), Spanish (`es`), Arabic (`ar`), Hindi (`hi`), and Chinese (`zh`) locales via `i18next` and `expo-localization`.
 
-Connect any [OPDS](https://opds.io/) feed, browse a dense cover grid, download books with a single tap, and read offline with a native-feeling paginated canvas — all wrapped in a pitch-black, distraction-free interface.
+## Supported OPDS servers
 
-> **Status:** Early development. APIs and UX may change. Issues and PRs welcome.
+Verso connects to any standard OPDS 1.x Atom/XML catalog and bundles two public [Project Gutenberg](https://www.gutenberg.org/) feeds out of the box so you can test the app before adding a private server.
 
----
+| Server | OPDS catalog | Auth | KOReader Sync | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Calibre-Web Automated (CWA)** | Supported (`/opds`) | HTTP Basic Auth | Built-in (`/kosync` + range partial-MD5) | URL normalizer derives `/opds` and `/kosync` automatically |
+| **Calibre-Web** | Supported (`/opds`) | HTTP Basic Auth | Via external KOSync server | Auto-appends `/opds` when given bare server origin |
+| **Kavita** | Supported | OPDS URL / Basic Auth | Via external KOSync server | Standard Atom/XML acquisition and navigation feeds |
+| **Komga** | Supported | HTTP Basic Auth | Via external KOSync server | Standard Atom/XML OPDS feeds (EPUB books) |
+| **Project Gutenberg / public feeds** | Bundled defaults | None | Via external KOSync server | Pre-seeded for demo and library-switching |
 
-## Features
+## Comparison with mobile OPDS readers
 
-| | |
-|---|---|
-| **OPDS-first catalog** | Fetch, parse, and normalize Atom/XML feeds from configurable servers |
-| **Local-first cache** | Every catalog snapshot persists to SQLite for instant offline replay |
-| **Dual-tap grid** | Center tap opens detail · cloud icon triggers silent background download |
-| **Non-blocking queue** | Resumable downloads with live progress rings; multiple items in parallel |
-| **Premium detail view** | Dominant-color extraction + `expo-blur` dynamic backdrop behind metadata |
-| **Offline reader** | EPUB & plain-text pagination with persisted position and font controls |
-| **Pure dark mode** | Strict design tokens — pitch black `#000`, no compromise |
+| App | License | Platforms | Offline SQLite catalog | EPUB engine | KOReader Sync |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Verso** | AGPL-3.0-or-later | iOS and Android | Yes | Readium (`react-native-readium`) | Built in (`sync.koreader.rocks` + CWA `/kosync`) |
+| **KOReader** | AGPL-3.0 | Android, e-ink, Linux (no iOS) | Local filesystem | Crengine / MuPDF | Native |
+| **Panels / KyBook** | Proprietary | iOS only | App-managed | Custom / WebView | Paid / limited |
+| **Moon+ Reader** | Proprietary (freemium) | Android only | App-managed | Custom | Limited / third-party |
+| **Readest** | AGPL-3.0 | Desktop, iOS, Android, Web | Cloud/local | Foliate.js | Built in |
 
-### Built with
+## Quick start (development build)
 
-- [**Expo Router**](https://docs.expo.dev/router/introduction/) — file-based navigation (`src/app/`)
-- [**Expo SQLite**](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/) — persistent metadata & download registry
-- [**TanStack Query**](https://tanstack.com/query) — remote feed fetching with cache fallback
-- [**fast-xml-parser**](https://github.com/NaturalIntelligence/fast-xml-parser) — lightweight OPDS XML normalization
-- [**FlashList**](https://shopify.github.io/flash-list/) — buttery catalog scrolling at scale
-- [**expo-background-task**](https://docs.expo.dev/versions/v57.0.0/sdk/background-task/) — download queue survives suspension
-
----
-
-## Screenshots
-
-<!-- Replace with real captures when available -->
-| Catalog | Book Detail | Reader |
-|:---:|:---:|:---:|
-| *Coming soon* | *Coming soon* | *Coming soon* |
-
----
-
-## Architecture
-
-```mermaid
-flowchart TB
-  subgraph remote [Remote]
-    OPDS[OPDS XML Feed]
-  end
-
-  subgraph app [Reader App]
-    Parser[OPDS Parser]
-    RQ[TanStack Query]
-    Grid[Catalog Grid]
-    Detail[Book Detail]
-    Reader[Reader Canvas]
-    Queue[Download Queue]
-  end
-
-  subgraph local [On Device]
-    DB[(SQLite)]
-    FS[(File System)]
-  end
-
-  OPDS --> Parser --> RQ
-  RQ -->|success| DB
-  RQ -->|offline| DB
-  DB --> Grid
-  Grid -->|center tap| Detail
-  Grid -->|cloud tap| Queue
-  Queue --> FS
-  Queue --> DB
-  Detail --> Reader
-  FS --> Reader
-```
-
-**Offline resiliency:** when TanStack Query fails, the UI reads the last SQLite snapshot and shows a subtle *Offline Mode* banner — never a blank catalog.
-
----
-
-## Getting Started
+Verso requires a native development build because it links `react-native-readium`, `expo-sqlite`, `expo-background-task`, and Nitro Modules. Expo Go is not supported.
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 22+
-- [pnpm](https://pnpm.io/) 9+
-- [Expo CLI](https://docs.expo.dev/more/expo-cli/) (via `pnpm expo`)
-- **Development build required** — Expo Go is not supported (SDK 57 + native modules). Use `pnpm run:ios` or EAS.
+- Node.js 22+ and `pnpm` (`packageManager: pnpm@11.10.0`)
+- Xcode (iOS deployment target `16.4`) or Android SDK (`compileSdkVersion 35`, `targetSdkVersion 35`)
 
-### Install & run (iOS simulator)
+### Run on iOS Simulator or Android Emulator
 
 ```bash
 git clone https://github.com/AlejandroAkbal/Verso.git
 cd Verso
 pnpm install
-pnpm run:ios          # builds dev client + opens iPhone simulator
+pnpm run:ios       # builds native iOS dev client and launches simulator
+# or
+pnpm run:android   # builds native Android dev client and launches emulator
 ```
 
-Metro-only (if you already built the native app):
+If the native dev client is already installed, start Metro only:
 
 ```bash
-pnpm start            # dev client connects to Metro
+pnpm start
 ```
 
-### Physical device
-
-Expo Go is **not supported**. Build a dev client:
+For physical devices, build a development client with EAS:
 
 ```bash
 eas build --profile development --platform ios
 pnpm start
 ```
 
-Scan the QR code with the **dev client app**, not Expo Go.
+If CocoaPods fails on `cdn.cocoapods.org` SSL errors, run `pnpm pod-install`.
 
-### CocoaPods troubleshooting
+### Optional local dev secrets
 
-If `pod install` fails with `cdn.cocoapods.org` SSL errors:
+For local server prefills during development, copy `src/config/dev-secrets.example.ts` to `src/config/dev-secrets.ts` (gitignored).
 
-```bash
-pnpm pod-install
+## Architecture
+
+```mermaid
+flowchart LR
+  OPDS["OPDS Atom/XML Server"] --> Parser["fast-xml-parser"]
+  Parser --> RQ["TanStack Query"]
+  RQ --> DB[("SQLite (expo-sqlite)")]
+  DB --> Grid["Library Grid (FlashList)"]
+  Grid --> Detail["Book Detail"]
+  Grid --> Queue["Background Download Queue"]
+  Queue --> FS[("Local EPUB Files")]
+  FS --> Readium["Readium EPUB Reader"]
+  Readium <--> KOSync["KOReader Sync (KOSync / CWA)"]
 ```
 
-### First launch
+- `src/app/`: Expo Router screens (`(onboarding)`, `(tabs)` library, `book/[id]`, `reader/[id]`, `reader/toc`, `reader/settings`, `settings/*`)
+- `src/services/opds/`: OPDS XML parser, URL normalization, connection tester, credential lookup
+- `src/services/downloads/`: Resumable download queue and background task manager
+- `src/services/koreader/`: KOSync HTTP client, CWA `/kosync` range partial-MD5 progress restore, document ID calculators, conflict orchestration
+- `src/services/reader/`: Persisted Readium reader preferences
+- `src/db/`: SQLite schema, versioned migrations, typed queries, and hooks
+- `src/i18n/locales/`: `en`, `es`, `ar`, `hi`, and `zh` translations
 
-The app opens a short onboarding flow — welcome screen, then connect your OPDS catalog (Calibre-Web, etc.). Credentials are stored on-device only (`expo-secure-store` for passwords).
+## Development and testing
 
-Display name and bundle IDs are defined in `src/config/appIdentity.ts` (currently **Reader** / `dev.akbal.opdsreader`).
+| Command | Purpose |
+| :--- | :--- |
+| `pnpm test` | Run Vitest unit tests (OPDS parser/URLs, KOReader sync profiles/document IDs, data layer) |
+| `pnpm typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
+| `pnpm lint` | Run Expo ESLint checks |
+| `pnpm verify:preflight` | Run `pnpm typecheck && pnpm lint` |
+| `pnpm e2e:ios` | Run Maestro end-to-end flows in `.maestro/*.yaml` |
 
-For local dev prefills, copy `src/config/dev-secrets.example.ts` → `src/config/dev-secrets.ts` (gitignored).
+## Known limits
 
-Add, edit, or remove servers anytime from **Settings**.
-
----
-
-## Project Structure
-
-```text
-src/
-├── app/                  # Expo Router screens
-│   ├── (tabs)/           # Library home screen
-│   ├── book/[id].tsx     # Detail view (dynamic blur)
-│   ├── reader/[id].tsx   # EPUB / text reader
-│   └── settings.tsx      # OPDS server management
-├── components/           # BookCard, ProgressRing, BlurBackdrop, …
-├── db/                   # SQLite schema, migrations, queries, hooks
-├── hooks/                # useOPDSCatalog, useBackgroundDownload, …
-├── services/
-│   ├── opds/             # XML parser engine
-│   ├── downloads/        # Queue + background task
-│   └── reader/           # EPUB extraction & pagination
-└── theme/                # Pitch-black design system
-```
-
----
-
-## Scripts
-
-| Command | Description |
-|---|---|
-| `pnpm start` | Start Expo dev server |
-| `pnpm ios` | Open iOS simulator |
-| `pnpm android` | Open Android emulator |
-| `pnpm lint` | Run ESLint via Expo |
-| `pnpm exec tsc --noEmit` | Type-check |
-
----
-
-## Learning Resources
-
-Want to understand the SQLite patterns this app builds on? Check out the standalone companion example (not part of this repo):
-
-**[Expo-With-SQLite-Example](https://github.com/expo/examples/tree/master/with-sqlite)** — official Expo todo demo with `SQLiteProvider`, `PRAGMA user_version` migrations, and `withExclusiveTransactionAsync`.
-
----
-
-## Contributing
-
-Contributions are welcome! Whether it's a bug report, OPDS compatibility fix, reader improvement, or documentation polish:
-
-1. **Fork** the repository
-2. **Create** a feature branch (`git checkout -b feat/amazing-thing`)
-3. **Commit** your changes with a clear message
-4. **Open** a Pull Request
-
-Please keep PRs focused and match the existing TypeScript strictness — no `any`, functional components only.
-
----
+- **Early development:** App screens, SQLite schema migrations, and APIs are actively evolving.
+- **EPUB only:** PDF, CBZ/CBR comics, and plain-text readers are out of scope; Verso renders EPUB files through Readium.
+- **KOReader Sync scope:** Syncs reading progress percentage and timestamps only; highlights, notes, and bookmarks are not part of the KOReader progress sync protocol.
+- **App UI chrome is dark-only:** The library and settings interface uses pure `#000000` dark mode (`userInterfaceStyle: 'dark'`); light and sepia themes apply inside the EPUB reader canvas.
+- **Expo Go unsupported:** Requires a native development build (`pnpm run:ios`, `pnpm run:android`, or `eas build`).
 
 ## License
 
-[AGPL-3.0](./LICENSE) © [Alejandro Akbal](https://github.com/AlejandroAkbal)
-
----
-
-<p align="center">
-  <sub>Built with care for readers who want their books on their device, on their terms.</sub>
-</p>
+[AGPL-3.0-or-later](LICENSE)
